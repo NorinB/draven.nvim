@@ -31,6 +31,8 @@ function M.new(win, session)
 		session = session,
 		file = nil,
 		bufnr = nil,
+		pending = nil,
+		request = 0,
 		scratch = {},
 	}, View)
 end
@@ -195,9 +197,20 @@ end
 function View:show(file, opts)
 	opts = opts or {}
 
+	self.request = self.request + 1
+	local request = self.request
+	self.pending = file
+
 	async.run(function()
 		return self:_buffer_for(file)
 	end, function(err, bufnr, deleted_file)
+		-- Loads can finish out of order while the panel cursor sweeps past
+		-- several files; only the last one asked for may land.
+		if request ~= self.request then
+			return
+		end
+		self.pending = nil
+
 		if err or not bufnr then
 			require("draven.util.log").error(err or "could not open " .. file.path)
 			return

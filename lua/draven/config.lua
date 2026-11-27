@@ -12,6 +12,8 @@ local M = {}
 ---@class draven.PanelConfig
 ---@field width integer
 ---@field position "left"|"right"
+---@field icons boolean
+---@field preview_on_move boolean
 
 ---@class draven.FindingUiConfig
 ---@field max_width integer
@@ -93,6 +95,9 @@ local defaults = {
 			-- Uses nvim-web-devicons when it is installed, and reads fine
 			-- without it.
 			icons = true,
+			-- Show the file under the cursor as you move through the panel,
+			-- while focus stays in the panel. `open_entry` still moves there.
+			preview_on_move = false,
 		},
 
 		signs = {

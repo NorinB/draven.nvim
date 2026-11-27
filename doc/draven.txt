@@ -184,6 +184,10 @@ In the panel only:
 
 	<CR>		Open the file, or fold the directory.
 
+With `ui.panel.preview_on_move` set, moving the panel cursor onto a file shows
+it in the diff window while focus stays in the panel. `<CR>` then moves you
+into the file.
+
 Use Neovim's normal window and fold commands for everything else. Less common
 operations are available through commands. Every action can still be assigned
 explicitly in `keymaps`; see |draven-configuration|.
@@ -323,7 +327,10 @@ Defaults shown. Pass any subset to `require("draven").setup()`. >lua
 	  },
 
 	  ui = {
-	    panel = { width = 38, position = "left" },
+	    panel = {
+	      width = 38, position = "left",
+	      preview_on_move = false,  -- show files as the cursor moves
+	    },
 	    signs = {
 	      reviewed = "✓", unread = "○", partial = "◐",
 	      stale = "↻", ignored = "⊘", hunk = "╎",

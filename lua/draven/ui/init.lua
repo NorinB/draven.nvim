@@ -224,8 +224,10 @@ local function focus_view()
 	end
 end
 
+---A preview shows the file but leaves focus and the panel cursor alone, since
+---the panel cursor may already have moved on by the time the file loads.
 ---@param file draven.File
----@param opts? { hunk?: draven.Hunk, focus?: boolean }
+---@param opts? { hunk?: draven.Hunk, preview?: boolean }
 local function show_file(file, opts)
 	opts = opts or {}
 	if not active then
@@ -243,12 +245,35 @@ local function show_file(file, opts)
 				remember_mapped(active.view.bufnr)
 			end
 			repaint_panel()
-			sync_panel_cursor()
-			if opts.focus ~= false then
+			if not opts.preview then
+				sync_panel_cursor()
 				focus_view()
 			end
 		end,
 	})
+end
+
+---Show the file under the panel cursor, for `ui.panel.preview_on_move`.
+local function preview_entry()
+	if not active or not config.options.ui.panel.preview_on_move then
+		return
+	end
+	if vim.api.nvim_get_current_win() ~= active.panel_win then
+		return
+	end
+
+	local lnum = vim.api.nvim_win_get_cursor(active.panel_win)[1]
+	local entry = active.panel:entry_at(lnum)
+	if not entry or entry.kind ~= "file" then
+		return
+	end
+
+	local shown = active.view.pending or active.view.file
+	if shown and shown.path == entry.file.path then
+		return
+	end
+
+	show_file(entry.file, { preview = true })
 end
 
 ---@param entry draven.OrderEntry
@@ -996,6 +1021,13 @@ local function install_autocmds()
 				vim.api.nvim_set_current_win(active.panel_win)
 			end
 		end,
+	})
+
+	vim.api.nvim_create_autocmd("CursorMoved", {
+		group = group,
+		buffer = active.panel.bufnr,
+		desc = "Show the file under the panel cursor",
+		callback = preview_entry,
 	})
 
 	vim.api.nvim_create_autocmd("WinClosed", {

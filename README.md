@@ -117,6 +117,9 @@ These are all buffer-local to the review:
 | `<leader>rw` | `toggle_panel` | hide the panel, or bring it back |
 | `<CR>` | `open_entry` | panel only: open a file, or fold a directory |
 
+Set `ui.panel.preview_on_move = true` to show each file as the panel cursor
+moves onto it. Focus stays in the panel until you press `<CR>`.
+
 Use Neovim's normal window and fold commands for everything else. Less common
 operations are available through commands or can be assigned in `keymaps` if
 you want them.
@@ -295,7 +298,7 @@ require("draven").setup({
   },
 
   ui = {
-    panel = { width = 38, position = "left" },
+    panel = { width = 38, position = "left", preview_on_move = false },
     signs = { reviewed = "✓", unread = "○", partial = "◐", ignored = "⊘", hunk = "╎" },
     fold_unchanged = true,
     fold_context = 6,

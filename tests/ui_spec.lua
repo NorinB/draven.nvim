@@ -928,6 +928,78 @@ describe("review surface", function()
 		assert.equals(view_win, vim.api.nvim_get_current_win())
 	end)
 
+	---@param panel_buf integer
+	---@param path string
+	---@return integer
+	local function panel_row(panel_buf, path)
+		local name = vim.fn.fnamemodify(path, ":t")
+		for index, line in ipairs(vim.api.nvim_buf_get_lines(panel_buf, 0, -1, false)) do
+			if line:find(name, 1, true) then
+				return index
+			end
+		end
+		error("no panel row for " .. path)
+	end
+
+	---@param win integer
+	---@param lnum integer
+	local function move_cursor(win, lnum)
+		vim.api.nvim_win_set_cursor(win, { lnum, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = vim.api.nvim_win_get_buf(win) })
+	end
+
+	it("previews the file under the panel cursor without leaving the panel", function()
+		config.setup({ ui = { panel = { preview_on_move = true } } })
+		open_review()
+		local panel_buf, _, view_win = windows()
+		local panel_win = win_of(panel_buf)
+		wait_for_file(view_win, "auth/token.go")
+
+		vim.api.nvim_set_current_win(panel_win)
+		local row = panel_row(panel_buf, "db/query.go")
+		move_cursor(panel_win, row)
+		wait_for_file(view_win, "db/query.go")
+		vim.wait(50)
+
+		assert.equals(panel_win, vim.api.nvim_get_current_win())
+		assert.equals(row, vim.api.nvim_win_get_cursor(panel_win)[1])
+
+		ui.open_entry()
+		helpers.wait_for(function()
+			return vim.api.nvim_get_current_win() == view_win
+		end, "<CR> to focus the file")
+	end)
+
+	it("lands on the last file the panel cursor stopped on", function()
+		config.setup({ ui = { panel = { preview_on_move = true } } })
+		open_review()
+		local panel_buf, _, view_win = windows()
+		local panel_win = win_of(panel_buf)
+		wait_for_file(view_win, "auth/token.go")
+
+		vim.api.nvim_set_current_win(panel_win)
+		move_cursor(panel_win, panel_row(panel_buf, "db/new.go"))
+		move_cursor(panel_win, panel_row(panel_buf, "db/query.go"))
+		move_cursor(panel_win, panel_row(panel_buf, "auth/token.go"))
+		vim.wait(300)
+
+		wait_for_file(view_win, "auth/token.go")
+		assert.equals(panel_win, vim.api.nvim_get_current_win())
+	end)
+
+	it("leaves the diff window alone when previewing is off", function()
+		open_review()
+		local panel_buf, _, view_win = windows()
+		local panel_win = win_of(panel_buf)
+		wait_for_file(view_win, "auth/token.go")
+
+		vim.api.nvim_set_current_win(panel_win)
+		move_cursor(panel_win, panel_row(panel_buf, "db/query.go"))
+		vim.wait(300)
+
+		wait_for_file(view_win, "auth/token.go")
+	end)
+
 	it("skips ignored files when stepping through files", function()
 		repo:write("yarn.lock", { "lock" })
 		open_review()
